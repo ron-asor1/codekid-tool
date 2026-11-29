@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="koda-kind" content="tool">
+<title>הסיפור של הכיתה – עם גרסאות</title>
+<style>
+  /* צבעים ועיצוב כללי */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: system-ui, Tahoma, Arial, sans-serif;
+    background: linear-gradient(160deg, #fdf3e1, #e3f0ff);
+    color: #2d2a4a;
+  }
+  header {
+    background: #5b4bdb; color: white; padding: 14px 18px;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    box-shadow: 0 3px 10px rgba(0,0,0,.15);
+  }
+  header h1 { margin: 0; font-size: 1.4rem; }
+  #status { margin-inline-start: auto; font-size: .95rem; background: rgba(255,255,255,.2); padding: 6px 12px; border-radius: 20px; }
+  main {
+    display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px;
+    padding: 16px; max-width: 1100px; margin: 0 auto;
+  }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; } }
+  .card {
+    background: white; border-radius: 18px; padding: 16px;
+    box-shadow: 0 4px 14px rgba(60,50,120,.12);
+  }
+  h2 { margin: 0 0 10px; font-size: 1.15rem; }
+  input, textarea {
+    width: 100%; font: inherit; border: 2px solid #d8d3ff; border-radius: 12px;
+    padding: 10px; outline: none; transition: border-color .2s;
+  }
+  input:focus, textarea:focus { border-color: #5b4bdb; }
+  #storyTitle { font-size: 1.2rem; font-weight: bold; margin-bottom: 10px; }
+  #story { min-height: 320px; resize: vertical; line-height: 1.7; font-size: 1.05rem; }
+  .hint { font-size: .85rem; color: #777; margin: 6px 0 0; }
+  button {
+    font: inherit; border: none; border-radius: 12px; padding: 10px 14px;
+    cursor: pointer; min-height: 44px; transition: transform .1s, filter .2s;
+  }
+  button:active { transform: scale(.95); }
+  button:hover { filter: brightness(1.08); }
+  .big { background: #22b07d; color: white; font-weight: bold; width: 100%; font-size: 1.1rem; margin-top: 10px; }
+  .emojis { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+  .emojis button { background: #f1efff; font-size: 1.5rem; padding: 4px 8px; }
+  .emojis button.on { background: #5b4bdb; box-shadow: 0 0 0 3px #b9b0ff; }
+  /* רשימת הגרסאות */
+  #history { list-style: none; padding: 0; margin: 0; max-height: 420px; overflow-y: auto; }
+  #history li {
+    border-inline-start: 5px solid #5b4bdb; background: #f8f7ff; border-radius: 12px;
+    padding: 10px; margin-bottom: 10px; animation: pop .35s ease;
+  }
+  #history .top { display: flex; gap: 8px; align-items: center; }
+  #history .who { font-size: 1.6rem; }
+  #history .msg { font-weight: bold; }
+  #history .meta { font-size: .8rem; color: #777; }
+  .plus { color: #1a9a63; font-weight: bold; } .minus { color: #d64545; font-weight: bold; }
+  .row { display: flex; gap: 6px; margin-top: 8px; }
+  .row button { flex: 1; background: #e3e0ff; color: #3a2fa8; min-height: 40px; padding: 6px; }
+  .empty { text-align: center; color: #999; padding: 20px; }
+  /* חלון להצגת גרסה */
+  #viewer {
+    position: fixed; inset: 0; background: rgba(30,20,70,.5);
+    display: none; align-items: center; justify-content: center; padding: 14px; z-index: 10;
+  }
+  #viewer.open { display: flex; }
+  #viewBox { background: white; border-radius: 18px; padding: 16px; width: min(650px, 100%); max-height: 88vh; overflow-y: auto; animation: pop .3s ease; }
+  #viewText { line-height: 1.8; white-space: pre-wrap; }
+  .line-add { background: #d7f7e7; display: block; border-radius: 6px; padding: 0 6px; }
+  .line-del { background: #ffe0e0; text-decoration: line-through; display: block; border-radius: 6px; padding: 0 6px; color: #a33; }
+  .line-same { display: block; padding: 0 6px; }
+  .legend { font-size: .85rem; margin: 6px 0 12px; }
+  #toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(120px);
+    background: #2d2a4a; color: white; padding: 12px 20px; border-radius: 20px;
+    transition: transform .35s; z-index: 20; font-weight: bold;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+  @keyframes pop { from { transform: scale(.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+</style>
+</head>
+<body>
+
+<header>
+  <span style="font-size:1.8rem">📖</span>
+  <h1>הסיפור של הכיתה</h1>
+  <span id="status">✅ הכול שמור</span>
+</header>
+
+<main>
+  <!-- העורך: כאן כותבים את הסיפור -->
+  <section class="card">
+    <input id="storyTitle" placeholder="שם הסיפור...">
+    <textarea id="story" placeholder="היה היה פעם..."></textarea>
+    <p class="hint">✏️ כל ילד יכול להוסיף או לשנות. כשמסיימים – שומרים גרסה עם הודעה קצרה.</p>
+  </section>
+
+  <!-- הצד של הגרסאות -->
+  <section>
+    <div class="card" style="margin-bottom:16px">
+      <h2>💾 שמירת גרסה</h2>
+      <div>מי כתב? בחרו חיה:</div>
+      <div class="emojis" id="emojis"></div>
+      <input id="msg" maxlength="80" placeholder="מה שיניתם? למשל: הוספתי דרקון לסיפור">
+      <button class="big" id="saveBtn">💾 שמור גרסה</button>
+    </div>
+
+    <div class="card">
+      <h2>🕰️ היסטוריית הגרסאות</h2>
+      <ul id="history"></ul>
+    </div>
+  </section>
+</main>
+
+<!-- חלון שמראה גרסה ישנה ומה השתנה בה -->
+<div id="viewer">
+  <div id="viewBox">
+    <h2 id="viewTitle"></h2>
+    <div class="legend"><span class="plus">ירוק = נוסף</span> · <span class="minus">אדום = נמחק</span> (לעומת הגרסה שלפניה)</div>
+    <div id="viewText"></div>
+    <div class="row">
+      <button id="closeView">סגור</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ===== המקום בזיכרון של הטלפון/מחשב שבו הכול נשמר =====
+const KEY = "koda-class-story-git-v1";
+const ANIMALS = ["🦊","🐼","🐸","🦁","🐵","🐧","🦄","🐢","🐙","🐝","🐬","🦉"];
+
+// הנתונים: שם הסיפור, הטיוטה של עכשיו, וכל הגרסאות השמורות
+let data = { title: "", draft: "", versions: [] };
+let chosen = ANIMALS[0]; // החיה שנבחרה עכשיו
+
+// טוענים מה שנשמר בפעם הקודמת (ואם משהו לא בסדר – מתחילים מחדש)
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY));
+  if (saved && Array.isArray(saved.versions)) {
+    data.title = String(saved.title || "");
+    data.draft = String(saved.draft || "");
+    data.versions = saved.versions.filter(v => v && typeof v.text === "string");
+  }
+} catch (e) { /* אם הזיכרון שבור, פשוט מתחילים נקי */ }
+
+function store() { localStorage.setItem(KEY, JSON.stringify(data)); }
+
+// ===== חיבור לחלקים במסך =====
+const $ = id => document.getElementById(id);
+const story = $("story"), titleIn = $("storyTitle"), msgIn = $("msg");
+story.value = data.draft;
+titleIn.value = data.title;
+
+// ===== בחירת חיה (במקום לכתוב שם) =====
+ANIMALS.forEach(a => {
+  const b = document.createElement("button");
+  b.textContent = a;
+  b.onclick = () => { chosen = a; drawEmojis(); };
+  $("emojis").appendChild(b);
+});
+function drawEmojis() {
+  [...$("emojis").children].forEach(b => b.classList.toggle("on", b.textContent === chosen));
+}
+drawEmojis();
+
+// ===== כשכותבים – שומרים טיוטה ומראים אם יש שינויים שלא נשמרו כגרסה =====
+function updateStatus() {
+  const last = data.versions[data.versions.length - 1];
+  const same = last ? (last.text === story.value && last.title === titleIn.value)
+                    : (story.value === "" && titleIn.value === "");
+  $("status").textContent = same ? "✅ הכול שמור" : "✏️ יש שינויים שלא נשמרו כגרסה";
+}
+story.addEventListener("input", () => { data.draft = story.value; store(); updateStatus(); });
+titleIn.addEventListener("input", () => { data.title = titleIn.value; store(); updateStatus(); });
+
+// ===== השוואה: אילו שורות נוספו ואילו נמחקו =====
+function diff(oldText, newText) {
+  const a = oldText ? oldText.split("\n") : [], b = newText ? newText.split("\n") : [];
+  // טבלה שמוצאת את השורות שנשארו אותו דבר
+  const t = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--)
+    for (let j = b.length - 1; j >= 0; j--)
+      t[i][j] = a[i] === b[j] ? t[i+1][j+1] + 1 : Math.max(t[i+1][j], t[i][j+1]);
+  const out = []; let i = 0, j = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { out.push(["same", a[i]]); i++; j++; }
+    else if (t[i+1][j] >= t[i][j+1]) out.push(["del", a[i++]]);
+    else out.push(["add", b[j++]]);
+  }
+  while (i < a.length) out.push(["del", a[i++]]);
+  while (j < b.length) out.push(["add", b[j++]]);
+  return out;
+}
+
+// ===== צליל קטן ושמח כששומרים =====
+function ding() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [660, 880].forEach((f, k) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = f; o.connect(g); g.connect(ctx.destination);
+      const s = ctx.currentTime + k * 0.12;
+      g.gain.setValueAtTime(0.15, s); g.gain.exponentialRampToValueAtTime(0.001, s + 0.25);
+      o.start(s); o.stop(s + 0.25);
+    });
+  } catch (e) {}
+}
+
+// ===== הודעה קטנה שקופצת למטה =====
+let toastTimer;
+function toast(text) {
+  $("toast").textContent = text;
+  $("toast").classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2200);
+}
+
+// ===== לחיצה על "שמור גרסה" =====
+$("saveBtn").onclick = () => {
+  const msg = msgIn.value.trim();
+  if (!msg) { toast("✍️ כתבו הודעה קצרה: מה שיניתם?"); msgIn.focus(); return; }
+  const last = data.versions[data.versions.length - 1];
+  if (last && last.text === story.value && last.title === titleIn.value) {
+    toast("🤔 אין שינויים חדשים לשמור"); return;
+  }
+  data.versions.push({
+    text: story.value, title: titleIn.value, msg, who: chosen, time: Date.now()
+  });
+  store(); msgIn.value = ""; ding();
+  toast("🎉 גרסה " + data.versions.length + " נשמרה!");
+  drawHistory(); updateStatus();
+};
+msgIn.addEventListener("keydown", e => { if (e.key === "Enter") $("saveBtn").click(); });
+
+// ===== ציור רשימת הגרסאות (החדשה למעלה) =====
+function drawHistory() {
+  const list = $("history");
+  list.innerHTML = "";
+  if (data.versions.length === 0) {
+    list.innerHTML = '<li class="empty" style="border:none;background:none">עוד אין גרסאות. כתבו משהו ושמרו! 🌱</li>';
+    return;
+  }
+  for (let n = data.versions.length - 1; n >= 0; n--) {
+    const v = data.versions[n], prev = data.versions[n - 1];
+    const d = diff(prev ? prev.text : "", v.text);
+    const plus = d.filter(x => x[0] === "add").length, minus = d.filter(x => x[0] === "del").length;
+    const when = new Date(v.time).toLocaleString("he-IL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+    const li = document.createElement("li");
+    li.innerHTML = `
+      <div class="top"><span class="who"></span>
+        <div><div class="msg"></div>
+        <div class="meta">גרסה ${n + 1} · ${when} · <span class="plus">+${plus}</span> <span class="minus">−${minus}</span> שורות</div></div>
+      </div>
+      <div class="row"><button class="see">👀 הצג</button><button class="back">⏪ החזר לגרסה הזו</button></div>`;
+    li.querySelector(".who").textContent = v.who;
+    li.querySelector(".msg").textContent = v.msg; // textContent = בטוח, מראה בדיוק מה שנכתב
+    li.querySelector(".see").onclick = () => openView(n);
+    li.querySelector(".back").onclick = () => restore(n);
+    list.appendChild(li);
+  }
+}
+
+// ===== הצגת גרסה ישנה עם מה שהשתנה =====
+function openView(n) {
+  const v = data.versions[n], prev = data.versions[n - 1];
+  $("viewTitle").textContent = v.who + " גרסה " + (n + 1) + ": " + (v.title || "סיפור בלי שם");
+  const box = $("viewText"); box.innerHTML = "";
+  diff(prev ? prev.text : "", v.text).forEach(([kind, line]) => {
+    const s = document.createElement("span");
+    s.className = "line-" + kind;
+    s.textContent = line || " ";
+    box.appendChild(s);
+  });
+  $("viewer").classList.add("open");
+}
+$("closeView").onclick = () => $("viewer").classList.remove("open");
+$("viewer").onclick = e => { if (e.target.id === "viewer") $("viewer").classList.remove("open"); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("viewer").classList.remove("open"); });
+
+// ===== החזרה לגרסה ישנה (ההיסטוריה לא נמחקת!) =====
+function restore(n) {
+  const v = data.versions[n];
+  story.value = data.draft = v.text;
+  titleIn.value = data.title = v.title;
+  store(); updateStatus();
+  msgIn.value = "החזרתי לגרסה " + (n + 1);
+  toast("⏪ חזרנו לגרסה " + (n + 1) + " – אפשר לשמור אותה כגרסה חדשה");
+  story.focus();
+}
+
+// מתחילים!
+drawHistory();
+updateStatus();
+</script>
+</body>
+</html>
